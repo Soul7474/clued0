@@ -1,0 +1,17 @@
+{
+    "name": "medianoche-en-villa-umbria",
+    "version": "1.0.0",
+    "private": true,
+    "type": "module",
+    "description": "Juego de deducci\u00f3n 3D para varios jugadores",
+    "scripts": {
+        "start": "node server.mjs",
+        "test": "node --test"
+    },
+    "dependencies": {
+        "ws": "^8.18.0"
+    },
+    "engines": {
+        "node": ">=18"
+    }
+}
