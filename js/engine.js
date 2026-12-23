@@ -133,14 +133,14 @@ export const redact = (ev, mine) => ev.map(e => e.t === 'shown' && !mine.include
 // ---------- Deducción (la usan los rivales automáticos y la ayuda de la libreta) ----------
 const CATS = [CHARS, WEAPONS, ROOMS].map(l => l.map(c => c.id));
 /** v: vista. Devuelve has[carta][asiento] = 1/0/-1 y sol[carta] = 1/0/-1 (1 = es del crimen). */
-export function deduce(v, me) {
+export function deduce(v, me, full = true) {
   const n = v.seats.length, all = CATS.flat(), has = Object.fromEntries(all.map(c => [c, Array(n).fill(-1)])), sol = Object.fromEntries(all.map(c => [c, -1]));
   let ch = true; const set = (o, k, x) => { if (o[k] === -1) { o[k] = x; ch = true; } };
   for (const c of all) set(has[c], me, v.seats[me].hand.includes(c) ? 1 : 0);
   const clauses = [];
   for (const h of v.history) {
     const cs = [h.char, h.weapon, h.room]; for (const p of h.passed) for (const c of cs) set(has[c], p, 0);
-    if (h.shownBy !== null) (h.card && (h.by === me || h.shownBy === me)) ? set(has[h.card], h.shownBy, 1) : clauses.push([h.shownBy, cs]);
+    if (h.shownBy !== null) (h.card && (h.by === me || h.shownBy === me)) ? set(has[h.card], h.shownBy, 1) : full && clauses.push([h.shownBy, cs]);
   }
   while (ch) {
     ch = false;
@@ -153,7 +153,7 @@ export function deduce(v, me) {
     }
     for (const cat of CATS) { const s = cat.find(c => sol[c] === 1); if (s) cat.forEach(c => c !== s && set(sol, c, 0)); else { const u = cat.filter(c => sol[c] === -1); if (u.length === 1) set(sol, u[0], 1); } }
     for (const [i, cs] of clauses) if (!cs.some(c => has[c][i] === 1)) { const u = cs.filter(c => has[c][i] === -1); if (u.length === 1) set(has[u[0]], i, 1); }
-    for (let i = 0; i < n; i++) {
+    if (full) for (let i = 0; i < n; i++) {
       const y = all.filter(c => has[c][i] === 1).length, u = all.filter(c => has[c][i] === -1);
       if (u.length && y === v.seats[i].count) u.forEach(c => set(has[c], i, 0)); else if (u.length && y + u.length === v.seats[i].count) u.forEach(c => set(has[c], i, 1));
     }
@@ -161,33 +161,56 @@ export function deduce(v, me) {
   return { has, sol };
 }
 
-/** Decide la jugada de un rival automático usando solo su vista. level: 0 torpe, 1 normal, 2 experto */
+/** Memoria floja del nivel fácil: solo tacha sus cartas y las que le enseñan, y olvida una de cada cuatro. */
+function vague(v, me) {
+  const sol = Object.fromEntries(CATS.flat().map(c => [c, -1])); for (const c of v.seats[me].hand) sol[c] = 0;
+  v.history.forEach((h, i) => { if (h.card && h.by === me && (i * 7 + h.card.length * 3 + me) % 4) sol[h.card] = 0; if (h.by === me && h.shownBy === null) for (const c of [h.char, h.weapon, h.room]) if (sol[c] === -1) for (const d of CATS.find(l => l.includes(c))) if (d !== c) sol[d] = 0; });
+  return { sol, has: null };
+}
+/** Bits que se espera avanzar hacia la solución con una sugerencia, más un poco por lo que se aprende de los demás. */
+function worth(v, me, D, cards) {
+  const n = v.seats.length, left = v.seats.map((s, i) => Math.max(.2, s.count - CATS.flat().filter(c => D.has[c][i] === 1).length));
+  const pr = cards.map(c => { const cat = CATS.find(l => l.includes(c)), ps = D.sol[c] === 1 ? 1 : D.sol[c] === 0 ? 0 : 1 / cat.filter(x => D.sol[x] === -1).length, u = D.has[c].map((x, i) => x === -1 ? left[i] : 0), t = u.reduce((a, b) => a + b, 0); return D.has[c].map((x, i) => x === 1 ? 1 : x === 0 || !t ? 0 : (1 - ps) * u[i] / t); });
+  const open = cards.map(c => D.sol[c] === -1 ? CATS.find(l => l.includes(c)).filter(x => D.sol[x] === -1).length : 0);
+  let pass = 1, H = 0; const add = (p, g) => { if (p > 1e-9) H += p * (g - .12 * Math.log2(p)); };
+  for (let k = 1; k < n && pass > 1e-9; k++) { const i = (me + k) % n, q = pr.map(p => p[i]), none = q.reduce((a, x) => a * (1 - x), 1), t = q.reduce((a, b) => a + b, 0); if (t) q.forEach((x, j) => add(pass * (1 - none) * x / t, open[j] > 1 ? Math.log2(open[j] / (open[j] - 1)) : 0)); pass *= none; }
+  add(pass, open.reduce((a, k) => a + (k ? Math.log2(k) : 0), 0)); return H;
+}
+
+/** Decide la jugada de un rival automático usando solo su vista. level: 0 despistado, 1 normal, 2 implacable */
 export function botMove(v, me, level = 1, r = rng) {
   const o = myOptions(v, me), hand = v.seats[me].hand;
-  if (o.includes('show')) { const m = matching(v, me), shown = v.history.filter(h => h.shownBy === me && h.by === v.turn).map(h => h.card); return { t: 'show', card: m.find(c => shown.includes(c)) || pick(m, r) }; }
-  const { sol } = deduce(v, me); const open = l => l.map(c => c.id).filter(c => sol[c] !== 0), [cs, ws, rs] = [open(CHARS), open(WEAPONS), open(ROOMS)];
-  const sure = cs.length * ws.length * rs.length;
-  if (o.includes('accuse') && (sure === 1 || (level === 0 && sure <= 3 && r() < .25))) return { t: 'accuse', char: pick(cs, r), weapon: pick(ws, r), room: pick(rs, r) };
-  const char = v.seats[me].char, t = v.tokens[char];
+  if (o.includes('show')) {
+    const m = matching(v, me); if (level === 0) return { t: 'show', card: pick(m, r) };
+    const n = c => v.history.filter(h => h.shownBy === me && h.card === c).length, seen = m.filter(c => v.history.some(h => h.shownBy === me && h.by === v.turn && h.card === c));
+    if (seen.length) return { t: 'show', card: seen[0] }; const top = Math.max(...m.map(n)); return { t: 'show', card: pick(level === 2 ? m.filter(c => n(c) === top) : m, r) };
+  }
+  const D = level === 0 ? vague(v, me) : deduce(v, me, level === 2), { sol } = D, open = l => l.map(c => c.id).filter(c => sol[c] !== 0), [cs, ws, rs] = [open(CHARS), open(WEAPONS), open(ROOMS)];
+  const sure = cs.length * ws.length * rs.length, char = v.seats[me].char, t = v.tokens[char];
+  if (o.includes('accuse') && (sure === 1 || (level === 0 && sure === 2 && r() < .2))) return { t: 'accuse', char: pick(cs, r), weapon: pick(ws, r), room: pick(rs, r) };
   if (v.step === 'start') {
-    if (o.includes('suggest') && rs.includes(t.room)) return { t: 'suggest', ...guess() };
-    if (o.includes('passage') && rs.includes(byId[t.room].passage)) return { t: 'passage' };
+    if (o.includes('suggest') && (level === 2 ? best(t.room).h > .35 : rs.includes(t.room))) return { t: 'suggest', ...guess(t.room) };
+    if (o.includes('passage') && (level === 2 ? best(byId[t.room].passage).h > .35 : rs.includes(byId[t.room].passage))) return { t: 'passage' };
     return { t: 'roll' };
   }
   if (v.step === 'move') {
     const d = reach(v, char, v.dice[0] + v.dice[1]), rooms = [...d.keys()].filter(k => byId[k]), good = rooms.filter(k => rs.includes(k));
+    if (level === 2 && rooms.length) return { t: 'move', to: rooms.map(k => [best(k).h + r() * .01, k]).sort((a, b) => b[0] - a[0])[0][1] };
+    if (level === 0 && rooms.length) return { t: 'move', to: pick(rooms, r) };
     if (good.length) return { t: 'move', to: pick(good, r) };
-    if (rooms.length && (cs.length > 1 || ws.length > 1) && r() < .6) return { t: 'move', to: pick(rooms, r) };
+    if (rooms.length && (cs.length > 1 || ws.length > 1)) return { t: 'move', to: pick(rooms, r) };
     // Acercarse a la estancia dudosa más próxima.
-    let best = null, bd = 1e9;
-    for (const [k, p] of d) { if (byId[k]) continue; const [x, y] = p.path.at(-1); const w = structuredClone(v.tokens); w[char] = { cell: [x, y] }; let m = 1e9;
-      for (const id of (rs.length ? rs : ROOMS.map(q => q.id))) if (id !== t.room) for (const q of byId[id].doors) m = Math.min(m, Math.abs(q[0] - x) + Math.abs(q[1] - y)); if (m < bd) { bd = m; best = k; } }
-    return best ? { t: 'move', to: best } : { t: 'end' };
+    let near = null, bd = 1e9;
+    for (const [k, p] of d) { if (byId[k]) continue; const [x, y] = p.path.at(-1); let m = 1e9; for (const id of (rs.length ? rs : ROOMS.map(q => q.id))) if (id !== t.room) for (const q of byId[id].doors) m = Math.min(m, Math.abs(q[0] - x) + Math.abs(q[1] - y)); if (m < bd) { bd = m; near = k; } }
+    return near ? { t: 'move', to: near } : { t: 'end' };
   }
-  if (v.step === 'suggest') return { t: 'suggest', ...guess() };
+  if (v.step === 'suggest') return { t: 'suggest', ...guess(t.room) };
   return { t: 'end' };
-  function guess() {
-    const mix = (u, all) => (u.length === 1 && level > 0) ? (pick(all.map(c => c.id).filter(c => hand.includes(c)).concat(u), r)) : pick(u, r);
+  function best(room) { let b = { h: -1 }; for (const c of CHARS) for (const w of WEAPONS) { const h = worth(v, me, D, [c.id, w.id, room]) + r() * .01; if (h > b.h) b = { h, char: c.id, weapon: w.id }; } return b; }
+  function guess(room) {
+    if (level === 2) { const { char, weapon } = best(room); return { char, weapon }; }
+    if (level === 0) return { char: r() < .3 ? pick(CHARS, r).id : pick(cs, r), weapon: r() < .3 ? pick(WEAPONS, r).id : pick(ws, r) };
+    const mix = (u, all) => u.length === 1 ? pick(all.map(c => c.id).filter(c => hand.includes(c)).concat(u), r) : pick(u, r);
     return { char: mix(cs, CHARS), weapon: mix(ws, WEAPONS) };
   }
 }

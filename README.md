@@ -7,7 +7,9 @@ Juego de deducción en 3D para el navegador, de 2 a 6 detectives. Usa la mecáni
 - **Con amigos:** una persona pulsa «Jugar con amigos» y los demás escanean el QR o escriben las cuatro letras. Cada cual ve solo sus cartas.
 - **Con una tele u ordenador de tablero:** abre la sala en la pantalla grande sin elegir personaje. Los móviles hacen de mando si eligen «Plano 2D» en Ajustes.
 - **En un solo dispositivo:** «Jugar en este dispositivo». Una cortina avisa de cuándo hay que pasarlo.
-- **Solo:** añade rivales automáticos, con tres niveles.
+- **Solo:** añade rivales automáticos. Los tres niveles juegan de forma distinta: el despistado olvida cartas, el normal deduce y el implacable elige las preguntas que más le acercan a la solución.
+
+Durante la partida puedes soltar frases con el botón del bocadillo y pulsar «Acelerar» para pasar rápido las escenas.
 
 La sala vive en el navegador del anfitrión: no cierres esa pestaña. Si se recarga, ofrece seguir la partida.
 

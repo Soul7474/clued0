@@ -6,6 +6,8 @@
 <meta name="claude:search" content="Juego de deducción en 3D para 2 a 6 personas, del género de quién fue, con qué y dónde, con villa, personajes y arte originales. Se juega en el mismo dispositivo, contra rivales automáticos o por salas con código. Mansión nocturna con lluvia, humanos animados, dados, libreta de pistas y sangre que fluye.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Un crimen, seis sospechosos y una villa bajo la lluvia. Juego de deducción 3D para jugar con amigos.">
+<meta property="og:title" content="Medianoche en Villa Umbría"><meta property="og:description" content="Un crimen, seis sospechosos y una villa bajo la lluvia. Entra y averigua quién fue."><meta property="og:type" content="website"><meta property="og:locale" content="es_ES"><meta property="og:image" content="https://saulmartin.com/clued0/assets/portada.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="assets/icono-180.png">
 <meta name="theme-color" content="#0a1318">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23efe6d2'/%3E%3Cpath d='M16 16V4' stroke='%230a1318' stroke-width='3'/%3E%3Cpath d='M16 16c7 1 9 5 7 9s-10 4-12 0 0-8 5-9z' fill='%23b3151f'/%3E%3C/svg%3E">
 <link rel="preload" href="assets/fonts/federo.woff2" as="font" type="font/woff2" crossorigin>
@@ -25,6 +27,7 @@
 <symbol id="i-help" viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4.500 2.600c-1 .6-1.500 1.200-1.500 2.400M12 17.500h.01"/><circle cx="12" cy="12" r="9"/></symbol>
 <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
 <symbol id="i-book" viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9.500 8h5M9.500 12h5M9.500 16h3"/></symbol>
+<symbol id="i-say" viewBox="0 0 24 24"><path d="M4 5h16v11h-9l-4 4v-4H4zM8.500 10.500h.01M12 10.500h.01M15.500 10.500h.01"/></symbol>
 <symbol id="i-cards" viewBox="0 0 24 24"><rect x="9" y="5" width="10" height="15" rx="1.500"/><path d="M6.500 7 4 8l4 11"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
 <symbol id="i-clock" viewBox="0 0 60 60"><circle cx="30" cy="30" r="24"/><circle cx="30" cy="30" r="17"/><path d="M30 30V11M30 6v5M30 49v5M6 30h5M49 30h5"/></symbol>
@@ -46,7 +49,7 @@
 <div id="top"><div id="turn" aria-live="polite"></div><ol id="seats"></ol>
   <nav><button class="ib" data-do="view" aria-label="Cambiar la cámara"><svg class="ic"><use href="#i-cam"/></svg></button><button class="ib" data-do="mute" id="mute"></button><button class="ib" data-do="help" aria-label="Cómo se juega"><svg class="ic"><use href="#i-help"/></svg></button><button class="ib" data-do="settings" aria-label="Ajustes"><svg class="ic"><use href="#i-gear"/></svg></button></nav></div>
 <aside id="side" data-p="notes"><header><button data-panel="notes">Libreta</button><button data-panel="log">Sugerencias</button><button class="ib" data-do="close" aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></header><div id="notes"></div><ul id="log"></ul></aside>
-<div id="dock"><div id="acts" role="group" aria-label="Acciones"></div><div id="handbar"><div id="hand"></div><button class="ib" data-panel="notes" id="nb" aria-label="Libreta"><svg class="ic"><use href="#i-book"/></svg></button></div></div>
+<div id="dock"><div id="lines" role="group" aria-label="Frases" hidden></div><div id="acts" role="group" aria-label="Acciones"></div><div id="handbar"><div id="hand"></div><div id="tools"><button class="ib" data-do="talk" id="tb" aria-label="Decir algo"><svg class="ic"><use href="#i-say"/></svg></button><button class="ib" data-panel="notes" id="nb" aria-label="Libreta"><svg class="ic"><use href="#i-book"/></svg></button></div></div></div>
 <div id="cap" role="status"></div><button class="b" id="skip" data-do="skip" hidden>Saltar</button>
 <div id="toast" role="status"></div><div id="net" hidden>Reconectando…</div>
 <div id="busy" hidden><p></p></div>

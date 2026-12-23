@@ -45,3 +45,7 @@ test('400 partidas automáticas: terminan, legales y deducción sin errores', ()
     assert.equal(S.phase, 'over', 'partida ' + g); assert.notEqual(S.winner, null); rounds += S.round; }
   console.log('rondas de media:', (rounds / 400).toFixed(1));
 });
+test('los niveles de los rivales se notan: el implacable gana mucho más que el despistado', () => {
+  const w = [0, 0, 0]; for (let g = 0; g < 60; g++) { const r = seeded(g + 900), S = newGame(seats(4), r), L = i => (i + g) % 2 ? 2 : 0; let n = 0; while (S.phase === 'play' && n++ < 6000) { const i = S.step === 'refute' ? S.suggestion.asking : S.turn; act(S, i, botMove(view(S, [i]), i, L(i), r), r); } assert.equal(S.phase, 'over'); if (S.winner !== null) w[L(S.winner)]++; }
+  assert.ok(w[2] > w[0] * 2, `implacable ${w[2]}, despistado ${w[0]}`);
+});

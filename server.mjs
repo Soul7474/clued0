@@ -1,7 +1,7 @@
 // Servidor opcional: sirve la web y retransmite los mensajes entre dispositivos. No guarda nada.
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import zlib from 'node:zlib'; import { fileURLToPath } from 'node:url'; import { WebSocketServer } from 'ws';
-const ROOT = path.dirname(fileURLToPath(import.meta.url)), PORT = +process.env.PORT || 8080, PUBLIC = /^\/(index\.html|css\/|js\/|vendor\/|assets\/)/;
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webp': 'image/webp', '.png': 'image/png', '.glb': 'model/gltf-binary', '.woff2': 'font/woff2', '.json': 'application/json' };
+const ROOT = path.dirname(fileURLToPath(import.meta.url)), PORT = +process.env.PORT || 8080, PUBLIC = /^\/(index\.html|manifest\.webmanifest|css\/|js\/|vendor\/|assets\/)/;
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json', '.glb': 'model/gltf-binary', '.woff2': 'font/woff2', '.json': 'application/json' };
 const LAN = () => Object.values(os.networkInterfaces()).flat().filter(l => l.family === 'IPv4' && !l.internal).map(l => l.address).sort((a, b) => b.startsWith('192.168.') - a.startsWith('192.168.'));
 const srv = http.createServer((q, r) => {
   let p; try { p = path.posix.normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)); } catch { r.writeHead(400).end(); return; } if (p === '/') p = '/index.html';
